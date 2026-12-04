@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+engine/recover.exe
+engine/recover
+engine/*.obj
+build/
+dist/
+*.spec

@@ -1,0 +1,44 @@
+# GitHub 에 올리면 윈도우 서버에서 자동으로: 엔진 컴파일 → 복구 테스트 → DeepTrace.exe 생성
+# 결과는 저장소의 Actions 탭 → 실행 기록 → Artifacts 에서 내려받는다.
+name: build-exe
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Compile engine
+        shell: cmd
+        run: |
+          cd engine
+          cl /nologo /std:c++17 /O2 /EHsc /utf-8 /Fe:recover.exe recover.cpp
+
+      - name: Recovery tests
+        shell: cmd
+        run: python tests\run_tests.py engine\recover.exe
+
+      - name: Package single EXE
+        shell: cmd
+        run: |
+          python -m pip install --upgrade pyinstaller
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name DeepTrace --add-binary "engine\recover.exe;engine" gui.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeepTrace-windows
+          path: |
+            dist/DeepTrace.exe
+            engine/recover.exe
